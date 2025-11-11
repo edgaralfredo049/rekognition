@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reconocimiento Facial en Videos</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Reconocimiento Facial en Videos</h1>
+            <p>Powered by Amazon Rekognition</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Sección 1: Subir Imagen -->
+            <section class="card">
+                <h2>1. Subir Imagen de Persona</h2>
+                <p class="subtitle">Sube una foto de la persona que quieres reconocer. El nombre del archivo será el identificador de la persona.</p>
+
+                <div class="upload-area" id="imageUploadArea">
+                    <input type="file" id="imageInput" accept="image/jpeg,image/jpg,image/png" hidden>
+                    <div class="upload-placeholder" onclick="document.getElementById('imageInput').click()">
+                        <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <p>Click para seleccionar imagen</p>
+                        <span>JPG, JPEG o PNG</span>
+                    </div>
+                    <div class="preview" id="imagePreview" style="display: none;">
+                        <img id="imagePreviewImg" src="" alt="Preview">
+                        <button class="remove-btn" onclick="removeImage()">×</button>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="uploadImage()">
+                    <span class="btn-text">Indexar Persona</span>
+                    <span class="loader" style="display: none;"></span>
+                </button>
+
+                <div class="status" id="imageStatus"></div>
+            </section>
+
+            <!-- Sección 2: Subir Video -->
+            <section class="card">
+                <h2>2. Subir Video</h2>
+                <p class="subtitle">Sube el video donde quieres buscar a la persona</p>
+
+                <div class="upload-area" id="videoUploadArea">
+                    <input type="file" id="videoInput" accept="video/mp4,video/mov,video/avi" hidden>
+                    <div class="upload-placeholder" onclick="document.getElementById('videoInput').click()">
+                        <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                        </svg>
+                        <p>Click para seleccionar video</p>
+                        <span>MP4, MOV o AVI (máx 500MB)</span>
+                    </div>
+                    <div class="preview" id="videoPreview" style="display: none;">
+                        <video id="videoPreviewPlayer" controls></video>
+                        <button class="remove-btn" onclick="removeVideo()">×</button>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="uploadVideo()">
+                    <span class="btn-text">Subir Video</span>
+                    <span class="loader" style="display: none;"></span>
+                </button>
+
+                <div class="status" id="videoStatus"></div>
+            </section>
+
+            <!-- Sección 3: Analizar -->
+            <section class="card">
+                <h2>3. Analizar Video</h2>
+                <p class="subtitle">Busca a la persona indexada en el video</p>
+
+                <div class="input-group">
+                    <label for="threshold">Umbral de similitud:</label>
+                    <div class="slider-container">
+                        <input type="range" id="threshold" min="50" max="100" value="80" oninput="updateThresholdValue(this.value)">
+                        <span id="thresholdValue">80%</span>
+                    </div>
+                    <small>Mayor valor = más estricto</small>
+                </div>
+
+                <button class="btn btn-success" onclick="analyzeVideo()" id="analyzeBtn" disabled>
+                    <span class="btn-text">Iniciar Análisis</span>
+                    <span class="loader" style="display: none;"></span>
+                </button>
+
+                <div class="status" id="analyzeStatus"></div>
+
+                <div class="progress-container" id="progressContainer" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <p id="progressText">Analizando video...</p>
+                </div>
+            </section>
+
+            <!-- Sección 4: Resultados -->
+            <section class="card results-card" id="resultsCard" style="display: none;">
+                <h2>Resultados</h2>
+
+                <div id="resultsContent"></div>
+            </section>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
