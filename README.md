@@ -275,3 +275,4 @@ MIT
 ## Soporte
 
 Para reportar problemas o sugerencias, contacta al equipo de desarrollo.
+# rekognition
