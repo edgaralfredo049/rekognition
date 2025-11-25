@@ -1,0 +1,221 @@
+[
+  {
+    "fecha_hora": "2025-11-14 09:03:12",
+    "video": {
+      "nombre": "WhatsApp_Video_2025-11-12_at_16.55.21.mp4",
+      "tamaño_mb": 2.38
+    },
+    "imagenes_referencia": [
+      {
+        "nombre": "WhatsApp_Image_2025-11-12_at_16.54.07.jpeg",
+        "tamaño_mb": 0.17
+      },
+      {
+        "nombre": "Photo_1.jpg",
+        "tamaño_mb": 0.92
+      }
+    ],
+    "personas_detectadas": 1,
+    "resultados": {
+      "WhatsApp_Image_2025-11-12_at_16.54.07": [
+        {
+          "inicio": "00:10",
+          "fin": "00:12",
+          "apariciones": 5,
+          "similitud_max": 100.0
+        }
+      ]
+    }
+  },
+  {
+    "fecha_hora": "2025-11-14 09:04:16",
+    "video": {
+      "nombre": "WhatsApp_Video_2025-11-12_at_16.55.21.mp4",
+      "tamaño_mb": 2.38
+    },
+    "imagenes_referencia": [
+      {
+        "nombre": "WhatsApp_Image_2025-11-12_at_16.54.07.jpeg",
+        "tamaño_mb": 0.17
+      },
+      {
+        "nombre": "Photo_1.jpg",
+        "tamaño_mb": 0.92
+      }
+    ],
+    "personas_detectadas": 1,
+    "resultados": {
+      "WhatsApp_Image_2025-11-12_at_16.54.07": [
+        {
+          "inicio": "00:10",
+          "fin": "00:12",
+          "apariciones": 5,
+          "similitud_max": 100.0
+        }
+      ]
+    }
+  },
+  {
+    "fecha_hora": "2025-11-14 09:05:52",
+    "video": {
+      "nombre": "Hail_Mary_15.mp4",
+      "tamaño_mb": 9.29
+    },
+    "imagenes_referencia": [
+      {
+        "nombre": "WhatsApp_Image_2025-11-12_at_16.54.07.jpeg",
+        "tamaño_mb": 0.17
+      },
+      {
+        "nombre": "Photo_1.jpg",
+        "tamaño_mb": 0.92
+      }
+    ],
+    "personas_detectadas": 0,
+    "resultados": {}
+  },
+  {
+    "fecha_hora": "2025-11-14 09:06:53",
+    "video": {
+      "nombre": "Hail_Mary_30.mp4",
+      "tamaño_mb": 4.62
+    },
+    "imagenes_referencia": [
+      {
+        "nombre": "WhatsApp_Image_2025-11-12_at_16.54.07.jpeg",
+        "tamaño_mb": 0.17
+      },
+      {
+        "nombre": "Photo_1.jpg",
+        "tamaño_mb": 0.92
+      }
+    ],
+    "personas_detectadas": 0,
+    "resultados": {}
+  },
+  {
+    "fecha_hora": "2025-11-14 09:11:20",
+    "video": {
+      "nombre": "Hail_Mary_30.mp4",
+      "tamaño_mb": 4.62
+    },
+    "imagenes_referencia": [
+      {
+        "nombre": "WhatsApp_Image_2025-11-12_at_16.54.07.jpeg",
+        "tamaño_mb": 0.17
+      },
+      {
+        "nombre": "Photo_1.png",
+        "tamaño_mb": 2.45
+      },
+      {
+        "nombre": "Photo_1.jpg",
+        "tamaño_mb": 0.92
+      }
+    ],
+    "personas_detectadas": 0,
+    "resultados": {}
+  },
+  {
+    "fecha_hora": "2025-11-14 09:18:09",
+    "video": {
+      "nombre": "Hail_Mary_30.mp4",
+      "tamaño_mb": 4.62
+    },
+    "imagenes_referencia": [
+      {
+        "nombre": "WhatsApp_Image_2025-11-12_at_16.54.07.jpeg",
+        "tamaño_mb": 0.17
+      },
+      {
+        "nombre": "Photo_1.png",
+        "tamaño_mb": 2.45
+      },
+      {
+        "nombre": "Photo_1.jpg",
+        "tamaño_mb": 0.12
+      },
+      {
+        "nombre": "Photo_2.jpg",
+        "tamaño_mb": 0.08
+      }
+    ],
+    "personas_detectadas": 1,
+    "resultados": {
+      "Photo_2": [
+        {
+          "inicio": "00:02",
+          "fin": "00:02",
+          "apariciones": 2,
+          "similitud_max": 99.88
+        },
+        {
+          "inicio": "00:10",
+          "fin": "00:10",
+          "apariciones": 2,
+          "similitud_max": 99.99
+        }
+      ]
+    }
+  },
+  {
+    "fecha_hora": "2025-11-14 09:19:40",
+    "video": {
+      "nombre": "Hail_Mary_30.mp4",
+      "tamaño_mb": 4.62
+    },
+    "imagenes_referencia": [
+      {
+        "nombre": "WhatsApp_Image_2025-11-12_at_16.54.07.jpeg",
+        "tamaño_mb": 0.17
+      },
+      {
+        "nombre": "Photo_1.png",
+        "tamaño_mb": 2.45
+      },
+      {
+        "nombre": "Photo_1.jpg",
+        "tamaño_mb": 0.12
+      },
+      {
+        "nombre": "Photo_2.jpg",
+        "tamaño_mb": 0.08
+      },
+      {
+        "nombre": "Photo_4.jpg",
+        "tamaño_mb": 0.15
+      }
+    ],
+    "personas_detectadas": 2,
+    "resultados": {
+      "Photo_2": [
+        {
+          "inicio": "00:02",
+          "fin": "00:02",
+          "apariciones": 2,
+          "similitud_max": 99.88
+        },
+        {
+          "inicio": "00:10",
+          "fin": "00:10",
+          "apariciones": 2,
+          "similitud_max": 99.99
+        }
+      ],
+      "Photo_4": [
+        {
+          "inicio": "00:02",
+          "fin": "00:02",
+          "apariciones": 2,
+          "similitud_max": 99.73
+        },
+        {
+          "inicio": "00:10",
+          "fin": "00:10",
+          "apariciones": 2,
+          "similitud_max": 99.98
+        }
+      ]
+    }
+  }
+]

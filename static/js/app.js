@@ -19,6 +19,10 @@ function handleImageSelect(event) {
             document.getElementById('imagePreview').style.display = 'block';
         };
         reader.readAsDataURL(file);
+
+        // Limpiar resultados previos cuando se selecciona nueva imagen
+        clearResults();
+        clearStatus('imageStatus');
     }
 }
 
@@ -34,6 +38,16 @@ function handleVideoSelect(event) {
             document.getElementById('videoPreview').style.display = 'block';
         };
         reader.readAsDataURL(file);
+
+        // Limpiar resultados previos cuando se selecciona nuevo video
+        clearResults();
+        clearStatus('videoStatus');
+        clearStatus('analyzeStatus');
+        videoFilename = null;
+        currentJobId = null;
+        document.getElementById('progressContainer').style.display = 'none';
+        document.getElementById('progressFill').style.width = '0%';
+        updateAnalyzeButton();
     }
 }
 
@@ -125,6 +139,8 @@ async function uploadImage() {
                 `✓ Persona "${data.person_name}" indexada correctamente`,
                 'success'
             );
+            // Actualizar estadísticas
+            loadStats();
         } else {
             showStatus('imageStatus', `Error: ${data.error}`, 'error');
         }
@@ -162,6 +178,8 @@ async function uploadVideo() {
             videoFilename = data.filename;
             showStatus('videoStatus', `✓ Video "${data.filename}" subido correctamente`, 'success');
             updateAnalyzeButton();
+            // Actualizar estadísticas
+            loadStats();
         } else {
             showStatus('videoStatus', `Error: ${data.error}`, 'error');
         }
@@ -249,6 +267,8 @@ async function checkAnalysisStatus() {
                 const button = document.getElementById('analyzeBtn');
                 setButtonLoading(button, false);
                 showStatus('analyzeStatus', '✓ Análisis completado con éxito', 'success');
+                // Actualizar estadísticas (se incrementó el contador de procesamientos)
+                loadStats();
             }, 1000);
 
         } else if (data.status === 'PROCESSING') {
@@ -342,7 +362,32 @@ function displayResults(results) {
     resultsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+async function loadStats() {
+    try {
+        const response = await fetch('/api/stats');
+        const data = await response.json();
+
+        if (data.success) {
+            const stats = data.stats;
+
+            // Actualizar imágenes
+            document.getElementById('statImages').textContent = stats.images.total_mb + ' MB';
+            document.getElementById('statImagesCount').textContent = stats.images.count + ' archivo' + (stats.images.count !== 1 ? 's' : '');
+
+            // Actualizar videos
+            document.getElementById('statVideos').textContent = stats.videos.total_mb + ' MB';
+            document.getElementById('statVideosCount').textContent = stats.videos.count + ' archivo' + (stats.videos.count !== 1 ? 's' : '');
+
+            // Actualizar procesamientos
+            document.getElementById('statProcessings').textContent = stats.processings.count;
+        }
+    } catch (error) {
+        console.error('Error al cargar estadísticas:', error);
+    }
+}
+
 // Inicialización
 window.addEventListener('load', () => {
     console.log('App cargada correctamente');
+    loadStats();
 });

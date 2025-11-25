@@ -9,10 +9,11 @@ from werkzeug.utils import secure_filename
 import os
 import json
 import boto3
+import re
 from pathlib import Path
 from dotenv import load_dotenv
 import time
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 # Cargar variables de entorno
 load_dotenv()
@@ -22,6 +23,10 @@ app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024  # 500MB max
 app.config['UPLOAD_FOLDER_IMAGES'] = 'imagenes_personas'
 app.config['UPLOAD_FOLDER_VIDEOS'] = 'videos'
 app.config['RESULTS_FOLDER'] = 'resultados'
+app.config['PROCESSING_LOG'] = 'processing_history.json'
+
+# Diccionario para almacenar información temporal de los trabajos en proceso
+processing_jobs = {}
 
 # Extensiones permitidas
 ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg'}
@@ -35,6 +40,77 @@ def allowed_file(filename, file_type):
     elif file_type == 'video':
         return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_VIDEO_EXTENSIONS
     return False
+
+
+def sanitize_person_name(name):
+    """
+    Sanitiza el nombre de la persona para cumplir con las restricciones de AWS Rekognition.
+    ExternalImageId debe cumplir con: [a-zA-Z0-9_.\-:]+
+    """
+    # Reemplazar espacios con guiones bajos
+    name = name.replace(' ', '_')
+    # Remover caracteres no permitidos (mantener solo a-zA-Z0-9_.-:)
+    name = re.sub(r'[^a-zA-Z0-9_.\-:]', '', name)
+    # Si el nombre queda vacío, usar un default
+    if not name:
+        name = 'persona_sin_nombre'
+    return name
+
+
+def get_file_size_mb(filepath):
+    """Obtiene el tamaño de un archivo en MB."""
+    try:
+        size_bytes = os.path.getsize(filepath)
+        size_mb = size_bytes / (1024 * 1024)
+        return round(size_mb, 2)
+    except:
+        return 0
+
+
+def save_processing_to_log(video_filename, video_size_mb, image_info=None, results=None):
+    """
+    Guarda información del procesamiento en el archivo JSON de historial.
+
+    Args:
+        video_filename: Nombre del archivo de video
+        video_size_mb: Tamaño del video en MB
+        image_info: Información de las imágenes indexadas (opcional)
+        results: Resultados del procesamiento (opcional)
+    """
+    log_file = app.config['PROCESSING_LOG']
+
+    # Leer historial existente
+    history = []
+    if os.path.exists(log_file):
+        try:
+            with open(log_file, 'r', encoding='utf-8') as f:
+                history = json.load(f)
+        except:
+            history = []
+
+    # Crear nuevo registro
+    record = {
+        'fecha_hora': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'video': {
+            'nombre': video_filename,
+            'tamaño_mb': video_size_mb
+        },
+        'imagenes_referencia': image_info if image_info else [],
+        'personas_detectadas': len(results) if results else 0,
+        'resultados': results if results else {}
+    }
+
+    # Agregar al historial
+    history.append(record)
+
+    # Guardar en archivo
+    try:
+        with open(log_file, 'w', encoding='utf-8') as f:
+            json.dump(history, f, indent=2, ensure_ascii=False)
+        return True
+    except Exception as e:
+        print(f"Error al guardar en log: {e}")
+        return False
 
 
 class RekognitionService:
@@ -63,6 +139,24 @@ class RekognitionService:
             return True, "Colección creada"
         except self.rekognition.exceptions.ResourceAlreadyExistsException:
             return True, "Colección ya existe"
+        except Exception as e:
+            return False, str(e)
+
+    def delete_collection(self):
+        """Elimina la colección y todas las caras indexadas."""
+        try:
+            self.rekognition.delete_collection(CollectionId=self.collection_id)
+            return True, "Colección eliminada"
+        except self.rekognition.exceptions.ResourceNotFoundException:
+            return True, "La colección no existe"
+        except Exception as e:
+            return False, str(e)
+
+    def list_faces(self):
+        """Lista todas las caras en la colección."""
+        try:
+            response = self.rekognition.list_faces(CollectionId=self.collection_id)
+            return True, response.get('Faces', [])
         except Exception as e:
             return False, str(e)
 
@@ -249,28 +343,46 @@ def upload_image():
         # Usar nombre del archivo sin extensión
         person_name = Path(file.filename).stem
 
+    # Sanitizar el nombre para cumplir con restricciones de AWS Rekognition
+    person_name = sanitize_person_name(person_name)
+
     if file and allowed_file(file.filename, 'image'):
         filename = secure_filename(file.filename)
         filepath = os.path.join(app.config['UPLOAD_FOLDER_IMAGES'], filename)
+
+        # Guardar archivo temporalmente
         file.save(filepath)
 
-        # Crear colección si no existe
-        success, message = rekognition_service.create_collection_if_not_exists()
-        if not success:
-            return jsonify({'success': False, 'error': f'Error al crear colección: {message}'}), 500
+        try:
+            # Crear colección si no existe
+            success, message = rekognition_service.create_collection_if_not_exists()
+            if not success:
+                # Eliminar archivo si falla la creación de colección
+                if os.path.exists(filepath):
+                    os.remove(filepath)
+                return jsonify({'success': False, 'error': f'Error al crear colección: {message}'}), 500
 
-        # Indexar rostro
-        success, result = rekognition_service.index_face(filepath, person_name)
-        if success:
-            return jsonify({
-                'success': True,
-                'message': 'Imagen indexada correctamente',
-                'person_name': person_name,
-                'face_id': result,
-                'filename': filename
-            })
-        else:
-            return jsonify({'success': False, 'error': f'Error al indexar rostro: {result}'}), 500
+            # Indexar rostro
+            success, result = rekognition_service.index_face(filepath, person_name)
+            if success:
+                # Imagen guardada e indexada correctamente
+                return jsonify({
+                    'success': True,
+                    'message': 'Imagen indexada correctamente',
+                    'person_name': person_name,
+                    'face_id': result,
+                    'filename': filename
+                })
+            else:
+                # Eliminar archivo si falla la indexación
+                if os.path.exists(filepath):
+                    os.remove(filepath)
+                return jsonify({'success': False, 'error': f'Error al indexar rostro: {result}'}), 500
+        except Exception as e:
+            # Eliminar archivo si hay algún error
+            if os.path.exists(filepath):
+                os.remove(filepath)
+            return jsonify({'success': False, 'error': f'Error inesperado: {str(e)}'}), 500
 
     return jsonify({'success': False, 'error': 'Formato de imagen no válido'}), 400
 
@@ -316,6 +428,9 @@ def analyze_video():
     if not os.path.exists(video_path):
         return jsonify({'success': False, 'error': 'El video no existe'}), 404
 
+    # Obtener tamaño del video
+    video_size_mb = get_file_size_mb(video_path)
+
     # Subir a S3
     s3_key = f"videos/{video_filename}"
     success, result = rekognition_service.upload_to_s3(video_path, s3_key)
@@ -328,6 +443,13 @@ def analyze_video():
 
     if not success:
         return jsonify({'success': False, 'error': f'Error al iniciar análisis: {job_id}'}), 500
+
+    # Guardar información del job en proceso
+    processing_jobs[job_id] = {
+        'video_filename': video_filename,
+        'video_size_mb': video_size_mb,
+        'start_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    }
 
     return jsonify({
         'success': True,
@@ -346,18 +468,134 @@ def check_status(job_id):
 
     if status == 'SUCCEEDED':
         processed_results = rekognition_service.process_results(results)
+
+        # Guardar procesamiento en log si tenemos la información del job
+        if job_id in processing_jobs:
+            job_info = processing_jobs[job_id]
+
+            # Obtener información de imágenes indexadas en la carpeta
+            image_info = []
+            images_folder = app.config['UPLOAD_FOLDER_IMAGES']
+            if os.path.exists(images_folder):
+                for img_file in os.listdir(images_folder):
+                    img_path = os.path.join(images_folder, img_file)
+                    if os.path.isfile(img_path) and allowed_file(img_file, 'image'):
+                        image_info.append({
+                            'nombre': img_file,
+                            'tamaño_mb': get_file_size_mb(img_path)
+                        })
+
+            # Guardar en log
+            save_processing_to_log(
+                video_filename=job_info['video_filename'],
+                video_size_mb=job_info['video_size_mb'],
+                image_info=image_info,
+                results=processed_results
+            )
+
+            # Limpiar información temporal del job
+            del processing_jobs[job_id]
+
         return jsonify({
             'success': True,
             'status': 'COMPLETED',
             'results': processed_results
         })
     elif status == 'FAILED':
+        # Limpiar información temporal del job en caso de fallo
+        if job_id in processing_jobs:
+            del processing_jobs[job_id]
         return jsonify({'success': False, 'error': 'El análisis falló'}), 500
     else:
         return jsonify({
             'success': True,
             'status': 'PROCESSING'
         })
+
+
+@app.route('/api/stats', methods=['GET'])
+def get_stats():
+    """Endpoint para obtener estadísticas desde el historial de procesamientos."""
+    try:
+        total_images_mb = 0
+        total_videos_mb = 0
+        processing_count = 0
+
+        log_file = app.config['PROCESSING_LOG']
+        if os.path.exists(log_file):
+            try:
+                with open(log_file, 'r', encoding='utf-8') as f:
+                    content = f.read().strip()
+                    if content:  # Solo procesar si hay contenido
+                        history = json.loads(content)
+                        processing_count = len(history)
+
+                        # Sumar todos los videos procesados
+                        for record in history:
+                            if 'video' in record and 'tamaño_mb' in record['video']:
+                                total_videos_mb += record['video']['tamaño_mb']
+
+                            # Sumar todas las imágenes de referencia
+                            if 'imagenes_referencia' in record:
+                                for img in record['imagenes_referencia']:
+                                    if 'tamaño_mb' in img:
+                                        total_images_mb += img['tamaño_mb']
+            except:
+                pass
+
+        return jsonify({
+            'success': True,
+            'stats': {
+                'images': {
+                    'total_mb': round(total_images_mb, 2),
+                    'count': processing_count  # Número de procesamientos
+                },
+                'videos': {
+                    'total_mb': round(total_videos_mb, 2),
+                    'count': processing_count  # Número de procesamientos
+                },
+                'processings': {
+                    'count': processing_count
+                }
+            }
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/clear-collection', methods=['POST'])
+def clear_collection():
+    """Endpoint para eliminar la colección y todas las caras indexadas."""
+    try:
+        success, message = rekognition_service.delete_collection()
+        if success:
+            # Recrear la colección vacía
+            rekognition_service.create_collection_if_not_exists()
+            return jsonify({
+                'success': True,
+                'message': 'Colección limpiada correctamente'
+            })
+        else:
+            return jsonify({'success': False, 'error': message}), 500
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/list-faces', methods=['GET'])
+def list_faces():
+    """Endpoint para listar todas las caras indexadas."""
+    try:
+        success, faces = rekognition_service.list_faces()
+        if success:
+            return jsonify({
+                'success': True,
+                'faces': faces,
+                'count': len(faces)
+            })
+        else:
+            return jsonify({'success': False, 'error': faces}), 500
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @app.route('/videos/<filename>')
